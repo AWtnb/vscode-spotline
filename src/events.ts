@@ -50,4 +50,10 @@ export const registerEvents = (
       stickToCursor(editor);
     }),
   );
+
+  context.subscriptions.push(
+    vscode.window.onDidChangeVisibleTextEditors((editors) => {
+      spotter.refreshVisible(editors);
+    }),
+  );
 };

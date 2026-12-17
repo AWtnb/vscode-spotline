@@ -8,15 +8,24 @@ Got inspired by: [L3v3L/vs-focus](https://github.com/L3v3L/vs-focus).
 
 - Blurs unselected lines.
 - Run again or use `spotline.reset` ( <kbd>ctrl+shift+f8</kbd> ) to clear blur.
-- Above is applied to all opened editors.
+- Applied only to the active editor. Other editors and editor groups are not affected.
+- The blur is kept when you split, move or create editor groups.
 
-## Configurtion
+`spotline.pin` / `spotline.unpin`
+
+- `spotline.pin` keeps the currently selected lines highlighted even after the cursor moves.
+- Pinned lines follow edits: they shift when lines are added or removed above them.
+- `spotline.unpin` releases the pinned lines and goes back to following the cursor.
+- Pinning is also per editor.
+
+## Configuration
 
 In `settings.json` :
 
 - Opacity of unselected lines can be modified with `spotline.opacity` .
 - If `spotline.asTypewriter` is `true`, the first selection sticks to the center of window (so-called typewriter scroll) .
     - scroll mode can be toggled with `spotline.toggleTypewriter` command.
+    - scrolling is suspended while lines are pinned.
 
 
 

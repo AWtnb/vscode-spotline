@@ -1,14 +1,15 @@
 import * as vscode from "vscode";
 
 import { EditorCursors } from "./editorCursors";
-import { EditorState } from "./types";
+import { toEditorKey } from "./editorKey";
+import { EditorKey, EditorState } from "./types";
 
 /**
  * Manages per-editor spotline state and applies the blur decoration.
  */
 export class Spotter {
   private readonly deco: vscode.TextEditorDecorationType;
-  private readonly states = new WeakMap<vscode.TextEditor, EditorState>();
+  private readonly states = new Map<EditorKey, EditorState>();
   private asTypewriter: boolean;
 
   constructor(opacity: number, asTypewriter: boolean) {
@@ -19,11 +20,11 @@ export class Spotter {
   }
 
   isApplied(editor: vscode.TextEditor): boolean {
-    return this.states.has(editor);
+    return this.states.has(toEditorKey(editor));
   }
 
   isPinned(editor: vscode.TextEditor): boolean {
-    return this.states.get(editor)?.pinned !== undefined;
+    return this.states.get(toEditorKey(editor))?.pinned !== undefined;
   }
 
   isTypewriterMode(): boolean {
@@ -39,10 +40,11 @@ export class Spotter {
    * An editor that was not applied yet is registered as applied.
    */
   apply(editor: vscode.TextEditor) {
-    let state = this.states.get(editor);
+    const key = toEditorKey(editor);
+    let state = this.states.get(key);
     if (!state) {
       state = { pinned: undefined };
-      this.states.set(editor, state);
+      this.states.set(key, state);
     }
     const cursors = new EditorCursors(editor, state.pinned);
     editor.setDecorations(this.deco, cursors.getInterCursorRanges());
@@ -51,16 +53,25 @@ export class Spotter {
   /** Clears both the applied state and the pinned spans of the given editor. */
   reset(editor: vscode.TextEditor) {
     editor.setDecorations(this.deco, []);
-    this.states.delete(editor);
+    this.states.delete(toEditorKey(editor));
   }
 
   /**
-   * Pins the lines of the current selections in the given editor.
-   * Once pinned, those lines stay highlighted even when the cursor moves.
+   * Re-applies the decoration to every visible editor that has a stored state.
+   * Used after group changes, where editors are re-created without decorations.
    */
+  refreshVisible(editors: readonly vscode.TextEditor[]) {
+    editors.forEach((editor) => {
+      if (!this.isApplied(editor)) {
+        return;
+      }
+      this.apply(editor);
+    });
+  }
+
   pin(editor: vscode.TextEditor) {
     this.apply(editor);
-    const state = this.states.get(editor);
+    const state = this.states.get(toEditorKey(editor));
     if (!state) {
       return;
     }
@@ -71,9 +82,8 @@ export class Spotter {
     this.apply(editor);
   }
 
-  /** Releases the pinned spans and goes back to following the cursor. */
   unpin(editor: vscode.TextEditor) {
-    const state = this.states.get(editor);
+    const state = this.states.get(toEditorKey(editor));
     if (!state) {
       return;
     }
@@ -81,15 +91,11 @@ export class Spotter {
     this.apply(editor);
   }
 
-  /**
-   * Shifts the pinned spans of the editor to follow line count changes caused by an edit.
-   * Spans after the change are shifted, and a span containing the change has its end extended or shrunk.
-   */
   shiftPinned(
     editor: vscode.TextEditor,
     change: vscode.TextDocumentContentChangeEvent,
   ) {
-    const state = this.states.get(editor);
+    const state = this.states.get(toEditorKey(editor));
     if (!state || !state.pinned) {
       return;
     }
