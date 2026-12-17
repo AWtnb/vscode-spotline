@@ -28,6 +28,12 @@ In `settings.json` :
     - scrolling is suspended while lines are pinned.
 
 
+## Development
 
+The extension is published to the Visual Studio Marketplace using a GitHub Action.
+To publish a new version, update the version in `package.json` and related files with the `npm version` command, then click **Run workflow** on the GitHub Actions page.
+
+
+---
 
 **Enjoy!**
