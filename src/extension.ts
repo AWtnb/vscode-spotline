@@ -16,57 +16,90 @@ export function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(
     vscode.commands.registerCommand("spotline.apply", () => {
-      if (SPOTTER.isApplied()) {
-        vscode.window.visibleTextEditors.forEach((editor) => SPOTTER.reset(editor));
-      } else {
-        vscode.window.visibleTextEditors.forEach((editor) => {
-          if (SPOTTER.isTypewriterMode()) {
-            stickToCursor(editor);
-          }
-          SPOTTER.apply(editor);
-        });
+      const editor = vscode.window.activeTextEditor;
+      if (!editor) {
+        return;
       }
-    })
+      if (SPOTTER.isApplied(editor)) {
+        SPOTTER.reset(editor);
+        return;
+      }
+      if (SPOTTER.isTypewriterMode()) {
+        stickToCursor(editor);
+      }
+      SPOTTER.apply(editor);
+    }),
   );
 
   context.subscriptions.push(
     vscode.commands.registerCommand("spotline.reset", () => {
-      if (SPOTTER.isApplied()) {
-        vscode.window.visibleTextEditors.forEach((editor) => SPOTTER.reset(editor));
+      const editor = vscode.window.activeTextEditor;
+      if (!editor || !SPOTTER.isApplied(editor)) {
+        return;
       }
-    })
+      SPOTTER.reset(editor);
+    }),
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand("spotline.pin", () => {
+      const editor = vscode.window.activeTextEditor;
+      if (!editor) {
+        return;
+      }
+      SPOTTER.pin(editor);
+    }),
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand("spotline.unpin", () => {
+      const editor = vscode.window.activeTextEditor;
+      if (!editor) {
+        return;
+      }
+      SPOTTER.unpin(editor);
+    }),
   );
 
   context.subscriptions.push(
     vscode.commands.registerCommand("spotline.toggleTypewriter", () => {
       SPOTTER.toggleTypewriterMode();
-    })
+    }),
   );
 
   vscode.window.onDidChangeActiveTextEditor((editor) => {
-    if (editor && SPOTTER.isApplied()) {
-      SPOTTER.apply(editor);
+    if (!editor || !SPOTTER.isApplied(editor)) {
+      return;
     }
+    SPOTTER.apply(editor);
   });
 
-  vscode.workspace.onDidChangeTextDocument(() => {
-    const editor = vscode.window.activeTextEditor;
-    if (editor && SPOTTER.isApplied()) {
+  vscode.workspace.onDidChangeTextDocument((ev) => {
+    vscode.window.visibleTextEditors.forEach((editor) => {
+      if (editor.document !== ev.document || !SPOTTER.isApplied(editor)) {
+        return;
+      }
+      ev.contentChanges.forEach((change) =>
+        SPOTTER.shiftPinned(editor, change),
+      );
       SPOTTER.apply(editor);
-    }
+    });
   });
 
   vscode.window.onDidChangeTextEditorSelection((ev) => {
-    if (SPOTTER.isApplied()) {
-      const editor = ev.textEditor;
-      SPOTTER.apply(editor);
-      if (SPOTTER.isTypewriterMode()) {
-        if (ev.kind == vscode.TextEditorSelectionChangeKind.Mouse) {
-          return;
-        }
-        stickToCursor(editor);
-      }
+    const editor = ev.textEditor;
+    if (!SPOTTER.isApplied(editor)) {
+      return;
     }
+    SPOTTER.apply(editor);
+    // 固定中はカーソルに追従させない
+    if (SPOTTER.isPinned(editor) || !SPOTTER.isTypewriterMode()) {
+      return;
+    }
+    if (ev.kind == vscode.TextEditorSelectionChangeKind.Mouse) {
+      return;
+    }
+    stickToCursor(editor);
   });
 }
 

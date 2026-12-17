@@ -21,7 +21,8 @@
   ],
   "activationEvents": [
     "onCommand:spotline.apply",
-    "onCommand:spotline.reset"
+    "onCommand:spotline.reset",
+    "onCommand:spotline.pin"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -40,6 +41,14 @@
         "command": "spotline.toggleTypewriter",
         "title": "toggleTypewriter",
         "category": "spotline"
+      },
+      {
+        "command": "spotline.pin",
+        "title": "Spotline: Pin Selection"
+      },
+      {
+        "command": "spotline.unpin",
+        "title": "Spotline: Unpin"
       }
     ],
     "configuration": {
