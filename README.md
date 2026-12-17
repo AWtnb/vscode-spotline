@@ -18,9 +18,6 @@ In `settings.json` :
 - If `spotline.asTypewriter` is `true`, the first selection sticks to the center of window (so-called typewriter scroll) .
     - scroll mode can be toggled with `spotline.toggleTypewriter` command.
 
-## Planned feature
-
-- Specifying whether to apply individually for each editor.
 
 
 
